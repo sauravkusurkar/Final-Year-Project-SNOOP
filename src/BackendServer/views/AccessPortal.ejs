@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snoop - Smart Proctoring System</title>
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon/favicon-64x64.png">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary: #D410AA;
+      --secondary: #b0078a;
+      --bg-dark: #F5F5F5;
+      --bg-start: #F5F5F5;
+      --bg-end: #E5E5E5;
+      --bg-card: rgba(255, 255, 255, 0.6);
+      --text-main: #1e293b;
+      --text-dim: #64748b;
+      --text-grad-start: #1e293b;
+      --text-grad-end: #D410AA;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, var(--bg-dark) 0%, #E5E5E5 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      overflow-x: hidden;
+      transition: background 0.3s ease;
+    }
+
+    .hero-container {
+      text-align: center;
+      max-width: 900px;
+      padding: 2rem;
+      animation: fadeIn 1s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .logo-text {
+      font-size: 4rem;
+      font-weight: 700;
+      background: linear-gradient(to right, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+      letter-spacing: -1px;
+    }
+
+    .tagline {
+      font-size: 1.25rem;
+      color: #94a3b8;
+      margin-bottom: 3rem;
+      font-weight: 300;
+    }
+
+    .selection-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+
+    .role-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      border-radius: 1.5rem;
+      padding: 2.5rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .role-card:hover {
+      transform: translateY(-10px);
+      background: rgba(255, 255, 255, 1);
+      border-color: var(--primary);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .icon-box {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, rgba(212, 16, 170, 0.1), rgba(212, 16, 170, 0.3));
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+      color: var(--primary);
+      font-size: 2rem;
+    }
+
+    .role-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      color: #1A1A1A;
+    }
+
+    .role-desc {
+      font-size: 0.9rem;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    .btn-glow {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-glow::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(45deg, transparent, rgba(212, 16, 170, 0.1), transparent);
+      transform: rotate(45deg);
+      transition: 0.5s;
+    }
+
+    .role-card:hover .btn-glow::after {
+      left: 100%;
+    }
+
+    @media (max-width: 640px) {
+      .logo-text {
+        font-size: 3rem;
+      }
+
+      .tagline {
+        font-size: 1rem;
+      }
+    }
+
+    .back-button {
+      position: fixed;
+      top: 2rem;
+      left: 2rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1.5rem;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      text-decoration: none;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 2rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(0, 255, 65, 0.3);
+      cursor: pointer;
+      border: none;
+    }
+
+    .back-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(212, 16, 170, 0.5);
+    }
+
+    .back-button svg {
+      width: 20px;
+      height: 20px;
+      stroke-width: 2.5;
+    }
+
+    @media (max-width: 640px) {
+      .back-button {
+        top: 1.5rem;
+        left: 1.5rem;
+        padding: 0.65rem 1.25rem;
+        font-size: 0.95rem;
+      }
+
+      .back-button svg {
+        width: 18px;
+        height: 18px;
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <a href="/" class="back-button">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 12H5M12 19l-7-7 7-7"/>
+    </svg>
+    Back
+  </a>
+
+  <div class="hero-container">
+    <h1 class="logo-text">SNOOP</h1>
+    <p class="tagline">Next-Generation Proctoring & Examination Management</p>
+
+    <div class="selection-grid">
+      <a href="/teacher/login" class="role-card btn-glow">
+        <div class="icon-box">
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </div>
+        <h2 class="role-title">Faculty</h2>
+        <p class="role-desc">Create examinations, manage students, and monitor proctoring sessions in real-time.</p>
+      </a>
+
+      <a href="/student/login" class="role-card btn-glow">
+        <div class="icon-box">
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+        </div>
+        <h2 class="role-title">Student</h2>
+        <p class="role-desc">Access your scheduled tests, view results, and complete assessments securely.</p>
+      </a>
+    </div>
+  </div>
+
+</body>
+
+</html>

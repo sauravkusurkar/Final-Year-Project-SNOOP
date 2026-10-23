@@ -1,0 +1,191 @@
+<div class="row justify-content-center" style="margin-top: 5px;">
+    <div class="col-md-8 col-lg-6">
+        <h2 class="mb-4 font-weight-bold" style="color: var(--text-main);">Edit Profile</h2>
+        
+        <% if (locals.success) { %>
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle mr-2"></i> <%= locals.success %>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        <% } %>
+
+        <% if (locals.error) { %>
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-circle mr-2"></i> <%= locals.error %>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        <% } %>
+
+        <div class="glass-card mb-4">
+            <form id="profileForm" action="/<%= locals.user.role %>/profile" method="POST" enctype="multipart/form-data">
+                
+                <div class="text-center mb-4">
+                    <div class="position-relative d-inline-block">
+                        <img id="profilePreview" src="<%= locals.user.photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(locals.user.name) %>" class="rounded-circle shadow" style="width: 120px; height: 120px; object-fit: cover; border: 3px solid var(--primary);">
+                        <label for="photo" class="position-absolute d-flex align-items-center justify-content-center bg-white rounded-circle shadow-sm" style="width: 35px; height: 35px; bottom: 0; right: 0; cursor: pointer; border: 1px solid var(--glass-border);">
+                            <i class="fas fa-camera text-primary"></i>
+                        </label>
+                        <input type="file" id="photo" name="photo" class="d-none" accept="image/*" onchange="previewImage(this)">
+                    </div>
+                    <p class="text-dim mt-2 small">Click icon to change photo</p>
+                    
+                    <!-- Progress Bar Container -->
+                    <div id="uploadProgressContainer" class="mt-3 d-none" style="max-width: 200px; margin: 0 auto;">
+                        <div class="progress" style="height: 8px; border-radius: 4px; background: rgba(0,0,0,0.1);">
+                            <div id="uploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <small id="uploadStatusText" class="text-primary mt-1 d-block" style="font-size: 0.7rem;">Uploading... 0%</small>
+                    </div>
+                </div>
+
+                <div class="form-group mb-4">
+                    <label for="name" class="font-weight-bold ml-1">Full Name</label>
+                    <div class="input-group">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text bg-white border-right-0" style="border-radius: 0.75rem 0 0 0.75rem; border: 1px solid var(--glass-border); color: var(--text-dim);">
+                                <i class="fas fa-user border-0"></i>
+                            </span>
+                        </div>
+                        <input type="text" class="form-control border-left-0 pl-1" id="name" name="name" value="<%= locals.user.name %>" required style="border-radius: 0 0.75rem 0.75rem 0;">
+                    </div>
+                </div>
+
+                <div class="form-group mb-4">
+                    <label for="email" class="font-weight-bold ml-1">Email Address <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text bg-light border-right-0" style="border-radius: 0.75rem 0 0 0.75rem; border: 1px solid var(--glass-border); color: var(--text-dim);">
+                                <i class="fas fa-envelope border-0"></i>
+                            </span>
+                        </div>
+                        <input type="email" class="form-control border-left-0 pl-1 bg-light" id="email" value="<%= locals.user.email %>" readonly disabled style="border-radius: 0 0.75rem 0.75rem 0; cursor: not-allowed;">
+                    </div>
+                    <small class="form-text text-muted ml-1 mt-1">Email cannot be changed.</small>
+                </div>
+
+                <div class="d-flex justify-content-end mt-4">
+                    <button type="submit" id="saveBtn" class="btn-snoop rounded-pill px-5">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function previewImage(input) {
+        if (input.files && input.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('profilePreview').src = e.target.result;
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const form = this;
+        const formData = new FormData(form);
+        const xhr = new XMLHttpRequest();
+        const saveBtn = document.getElementById('saveBtn');
+        const progressContainer = document.getElementById('uploadProgressContainer');
+        const progressBar = document.getElementById('uploadProgressBar');
+        const statusText = document.getElementById('uploadStatusText');
+        
+        // Initial state
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...';
+        progressContainer.classList.remove('d-none');
+        
+        xhr.open('POST', form.action, true);
+        
+        // Track Progress
+        xhr.upload.onprogress = function(e) {
+            if (e.lengthComputable) {
+                const percentComplete = Math.round((e.loaded / e.total) * 100);
+                progressBar.style.width = percentComplete + '%';
+                progressBar.setAttribute('aria-valuenow', percentComplete);
+                statusText.innerText = `Uploading... ${percentComplete}%`;
+                
+                if(percentComplete === 100) {
+                    statusText.innerText = 'Finishing up...';
+                }
+            }
+        };
+        
+        xhr.onload = function() {
+            if (xhr.status === 200 || xhr.status === 302) {
+                // Success - Since it's a redirect, we might need to check if we can follow or just refresh
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Profile Updated!',
+                    text: 'Your profile has been saved successfully.',
+                    timer: 2000,
+                    showConfirmButton: false
+                }).then(() => {
+                    window.location.reload();
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Update Failed',
+                    text: 'There was an error updating your profile. Please try again.'
+                });
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="fas fa-save"></i> Save Changes';
+                progressContainer.classList.add('d-none');
+            }
+        };
+        
+        xhr.onerror = function() {
+            Swal.fire({
+                icon: 'error',
+                title: 'Connection Error',
+                text: 'Could not connect to the server.'
+            });
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="fas fa-save"></i> Save Changes';
+            progressContainer.classList.add('d-none');
+        };
+        
+        xhr.send(formData);
+    });
+
+    // Check URL params for success/error if sent via traditional redirect (fallback)
+    const urlParams = new URLSearchParams(window.location.search);
+    const success = urlParams.get('success');
+    const errorMsg = urlParams.get('error');
+    
+    if(success) {
+        Swal.fire({
+            icon: 'success',
+            title: 'Success!',
+            text: decodeURIComponent(success),
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3000
+        });
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    
+    if(errorMsg) {
+         Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: decodeURIComponent(errorMsg),
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 4000
+        });
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+</script>

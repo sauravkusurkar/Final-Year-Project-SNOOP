@@ -1,0 +1,3768 @@
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/SnoopMonitor.js"></script>
+
+<input type="number" style="display: none;" value="<%= test.testDuration %>" name="testDuration" id="testDuration">
+<input type="hidden" id="reference-photo-url" value="<%= typeof referencePhotoUrl !== 'undefined' && referencePhotoUrl ? referencePhotoUrl : '/public/default-avatar.png' %>">
+
+<div class="exam-header d-flex justify-content-between align-items-center mb-5 p-4 glass-card"
+  style="position: relative; z-index: 1000; border-bottom: 2px solid var(--primary);">
+
+  <div class="d-flex align-items-center">
+
+    <div class="mr-4 text-center"
+      style="border-right: 2px solid var(--glass-border); padding-right: 20px;">
+
+      <h2 class="navbar-brand-snoop mb-0" style="font-size: 2rem;">
+        SNOOP
+      </h2>
+
+      <p class="text-dim mb-0 small font-weight-bold"
+        style="letter-spacing: 1px;">
+        PROCTORING SYSTEM
+      </p>
+
+    </div>
+
+    <div>
+
+      <h4 class="font-weight-bold mb-0 text-main">
+        Examination:
+        <span style="color: var(--primary);">
+          <%= test.id %>
+        </span>
+      </h4>
+
+      <div class="d-flex align-items-center mt-1">
+
+        <p class="text-dim mb-0 small">
+          Student:
+          <span class="text-main font-weight-bold">
+            <%= email %>
+          </span>
+        </p>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <style>
+
+    .ai-pulse {
+      background: #ef4444;
+      animation: pulse-red 2s infinite;
+      border: none;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+    }
+
+    @keyframes pulse-red {
+
+      0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+      }
+
+      70% {
+        transform: scale(1);
+        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+      }
+
+      100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+
+    }
+
+    .animate-pulse-pink {
+      animation: pulse-pink 2s infinite;
+    }
+
+    @keyframes pulse-pink {
+
+      0% {
+        transform: scale(0.98);
+        opacity: 0.8;
+      }
+
+      50% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      100% {
+        transform: scale(0.98);
+        opacity: 0.8;
+      }
+
+    }
+
+    .ai-monitor-status {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: 15px;
+      z-index: 9999;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: white;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes blink-active {
+
+      0% {
+        opacity: 1;
+        transform: translateX(-50%) scale(1);
+      }
+
+      50% {
+        opacity: 0.5;
+        transform: translateX(-50%) scale(0.98);
+      }
+
+      100% {
+        opacity: 1;
+        transform: translateX(-50%) scale(1);
+      }
+
+    }
+
+    .status-active {
+      background: linear-gradient(
+        135deg,
+        rgba(239, 68, 68, 0.9) 0%,
+        rgba(185, 28, 28, 0.9) 100%
+      );
+
+      animation: blink-active 1s infinite;
+
+      box-shadow:
+        0 0 15px rgba(239, 68, 68, 0.4);
+    }
+
+    .status-warning {
+      background:
+        linear-gradient(
+          135deg,
+          #eab308 0%,
+          #ca8a04 100%
+        );
+    }
+
+    .status-processing {
+      background:
+        linear-gradient(
+          135deg,
+          #3b82f6 0%,
+          #1d4ed8 100%
+        );
+    }
+
+    .status-complete {
+      background:
+        linear-gradient(
+          135deg,
+          #10b981 0%,
+          #059669 100%
+        );
+    }
+
+    .status-error {
+      background:
+        linear-gradient(
+          135deg,
+          #f87171 0%,
+          #ef4444 100%
+        );
+    }
+
+    .status-info {
+      background:
+        linear-gradient(
+          135deg,
+          #64748b 0%,
+          #1e293b 100%
+        );
+
+      color: white;
+    }
+
+  </style>
+
+  <div
+    class="timer-box text-right glass-card p-3 d-flex align-items-center"
+    style="
+      background: rgba(239, 68, 68, 0.05);
+      border-color: rgba(239, 68, 68, 0.2);
+    "
+  >
+
+    <div class="mr-3">
+
+      <p class="text-dim mb-0 small">
+        Time Remaining
+      </p>
+
+      <h3
+        id="timer"
+        class="font-weight-bold mb-0"
+        style="
+          color: #ef4444;
+          font-variant-numeric: tabular-nums;
+        "
+      ></h3>
+
+    </div>
+
+    <i class="fas fa-clock fa-2x text-danger animate-pulse"></i>
+
+  </div>
+
+</div>
+
+
+<form
+  action="/student/submitTest"
+  method="POST"
+  id="testFormID"
+>
+
+  <input
+    type="hidden"
+    name="email"
+    value="<%= email %>"
+  >
+
+  <input
+    type="hidden"
+    name="testID"
+    value="<%= test.id %>"
+  >
+
+  <input
+    type="hidden"
+    name="tabSwitchData"
+    id="tabSwitchData"
+    value="[]"
+  >
+
+  <input
+    type="hidden"
+    name="fullscreenData"
+    id="fullscreenData"
+    value="[]"
+  >
+
+  <input
+    type="hidden"
+    name="actionLogs"
+    id="actionLogs"
+    value="[]"
+  >
+
+  <!-- AI MONITORING DATA -->
+
+  <input
+    type="hidden"
+    name="cheatScore"
+    id="cheatScore"
+    value="0"
+  >
+
+  <input
+    type="hidden"
+    name="anomalyData"
+    id="anomalyData"
+    value="[]"
+  >
+
+  <input
+    type="hidden"
+    name="monitoringStats"
+    id="monitoringStats"
+    value="{}"
+  >
+
+
+  <style>
+
+    .option-card {
+
+      cursor: pointer;
+
+      transition:
+        all 0.25s ease;
+
+      border:
+        1px solid var(--glass-border);
+
+      background:
+        rgba(255, 255, 255, 0.02);
+
+    }
+
+    .option-card:hover {
+
+      background:
+        rgba(255, 255, 255, 0.06) !important;
+
+      border-color:
+        var(--primary)88;
+
+      transform:
+        translateY(-2px);
+
+    }
+
+    .option-card.selected {
+
+      background:
+        linear-gradient(
+          135deg,
+          rgba(212, 16, 170, 0.15) 0%,
+          rgba(59, 130, 246, 0.15) 100%
+        ) !important;
+
+      border:
+        1.5px solid var(--primary);
+
+      box-shadow:
+        0 0 15px rgba(212, 16, 170, 0.2);
+
+      transform:
+        scale(1.01);
+
+    }
+
+    .option-badge {
+
+      width: 30px;
+      height: 30px;
+
+      background:
+        var(--primary);
+
+      color:
+        #fff;
+
+      border-radius:
+        50%;
+
+      display:
+        flex;
+
+      align-items:
+        center;
+
+      justify-content:
+        center;
+
+      font-weight:
+        bold;
+
+      margin-right:
+        15px;
+
+      box-shadow:
+        0 2px 5px rgba(0,0,0,0.2);
+
+    }
+
+  </style>
+
+
+  <% for(var i = 0; i < test.questions.length; i++){ %>
+
+    <div class="glass-card mb-4 p-4">
+
+      <div class="d-flex align-items-start mb-3">
+
+        <span class="badge badge-primary mr-3 p-2">
+          Question <%= i + 1 %>
+        </span>
+
+        <h5 class="font-weight-bold mt-1">
+
+          <%= test.questions[i].question %>
+
+        </h5>
+
+      </div>
+
+
+      <div class="options-grid mt-3 ml-4">
+
+        <input
+          type="hidden"
+          name="<%= test.questions[i].ind %>"
+          id="input_<%= i %>"
+          required
+        >
+
+
+        <div class="row">
+
+
+          <!-- OPTION A -->
+
+          <div class="col-md-6 mb-3">
+
+            <div
+              class="
+                p-3
+                rounded
+                option-card
+                h-100
+                d-flex
+                align-items-center
+              "
+              onclick="selectOption('<%= i %>', 1)"
+              id="q<%= i %>_op1"
+            >
+
+              <div class="option-badge">
+                A
+              </div>
+
+              <span class="font-weight-bold">
+
+                <%= test.questions[i].op1 %>
+
+              </span>
+
+            </div>
+
+          </div>
+
+
+          <!-- OPTION B -->
+
+          <div class="col-md-6 mb-3">
+
+            <div
+              class="
+                p-3
+                rounded
+                option-card
+                h-100
+                d-flex
+                align-items-center
+              "
+              onclick="selectOption('<%= i %>', 2)"
+              id="q<%= i %>_op2"
+            >
+
+              <div class="option-badge">
+                B
+              </div>
+
+              <span class="font-weight-bold">
+
+                <%= test.questions[i].op2 %>
+
+              </span>
+
+            </div>
+
+          </div>
+
+
+          <!-- OPTION C -->
+
+          <div class="col-md-6 mb-3">
+
+            <div
+              class="
+                p-3
+                rounded
+                option-card
+                h-100
+                d-flex
+                align-items-center
+              "
+              onclick="selectOption('<%= i %>', 3)"
+              id="q<%= i %>_op3"
+            >
+
+              <div class="option-badge">
+                C
+              </div>
+
+              <span class="font-weight-bold">
+
+                <%= test.questions[i].op3 %>
+
+              </span>
+
+            </div>
+
+          </div>
+
+
+          <!-- OPTION D -->
+
+          <div class="col-md-6 mb-3">
+
+            <div
+              class="
+                p-3
+                rounded
+                option-card
+                h-100
+                d-flex
+                align-items-center
+              "
+              onclick="selectOption('<%= i %>', 4)"
+              id="q<%= i %>_op4"
+            >
+
+              <div class="option-badge">
+                D
+              </div>
+
+              <span class="font-weight-bold">
+
+                <%= test.questions[i].op4 %>
+
+              </span>
+
+            </div>
+
+          </div>
+
+
+        </div>
+
+      </div>
+
+    </div>
+
+  <% } %>
+
+
+  <div class="text-center mt-5">
+
+    <button
+      type="submit"
+      class="btn-snoop btn-lg px-5 py-3"
+      id="endTestId"
+      style="
+        background:
+          linear-gradient(
+            135deg,
+            #ef4444 0%,
+            #b91c1c 100%
+          );
+      "
+    >
+
+      Submit Examination
+
+      <i class="fas fa-paper-plane ml-2"></i>
+
+    </button>
+
+  </div>
+
+
+</form>
+
+
+<script>
+
+  // ============================================================
+  // BASIC EXAM VARIABLES
+  // ============================================================
+
+  var testDuration =
+    document.getElementById(
+      'testDuration'
+    ).value;
+
+  console.log(
+    '[Snoop] Test duration:',
+    testDuration
+  );
+
+  testDuration =
+    parseInt(testDuration);
+
+  var countdown =
+    testDuration *
+    60 *
+    1000;
+
+
+  // ============================================================
+  // TIMER
+  // ============================================================
+
+  var timerId =
+    setInterval(function () {
+
+      countdown -= 1000;
+
+      var min =
+        Math.floor(
+          countdown /
+          (60 * 1000)
+        );
+
+      var sec =
+        Math.floor(
+          (
+            countdown -
+            (
+              min *
+              60 *
+              1000
+            )
+          ) /
+          1000
+        );
+
+
+      if (countdown <= 0) {
+
+        document
+          .getElementById('endTestId')
+          .click();
+
+        clearInterval(
+          timerId
+        );
+
+      } else {
+
+        document
+          .getElementById(
+            'timer'
+          )
+          .innerHTML =
+            `Time Remaining: ${min} : ${sec}`;
+
+      }
+
+    }, 1000);
+
+
+  // ============================================================
+  // ANSWER SELECTION
+  // ============================================================
+
+  function selectOption(
+    qIndex,
+    opNum
+  ) {
+
+    const option =
+      document.querySelector(
+        `#q${qIndex}_op${opNum} span.font-weight-bold`
+      );
+
+
+    if (!option) {
+
+      console.error(
+        '[Snoop] Option element not found.',
+        qIndex,
+        opNum
+      );
+
+      return;
+
+    }
+
+
+    const opText =
+      option.innerText
+        .trim();
+
+
+    const input =
+      document.getElementById(
+        'input_' + qIndex
+      );
+
+
+    if (!input) {
+
+      console.error(
+        '[Snoop] Answer input not found.',
+        qIndex
+      );
+
+      return;
+
+    }
+
+
+    input.value =
+      opText;
+
+
+    for (
+      let i = 1;
+      i <= 4;
+      i++
+    ) {
+
+      const element =
+        document.getElementById(
+          `q${qIndex}_op${i}`
+        );
+
+
+      if (element) {
+
+        element.classList.remove(
+          'selected'
+        );
+
+      }
+
+    }
+
+
+    const selected =
+      document.getElementById(
+        `q${qIndex}_op${opNum}`
+      );
+
+
+    if (selected) {
+
+      selected.classList.add(
+        'selected'
+      );
+
+    }
+
+  }
+
+
+  // ============================================================
+  // PROCTORING VARIABLES
+  // ============================================================
+
+  let isSubmitting =
+    false;
+
+  let tabSwitchLogs =
+    [];
+
+  let fullscreenLogs =
+    [];
+
+  let actionLogs =
+    [];
+
+  let awayStartTime =
+    null;
+
+  let fullscreenExitStartTime =
+    null;
+
+
+  // ============================================================
+  // AI MONITORING VARIABLES
+  // ============================================================
+
+  let snoopMonitor =
+    null;
+
+  let monitoringEnabled =
+    false;
+
+  let monitoringAnomalies =
+    [];
+
+
+  // ============================================================
+  // SOCKET.IO
+  // ============================================================
+
+  var socket =
+    null;
+
+
+  if (
+    typeof io !== 'undefined'
+  ) {
+
+    socket =
+      io();
+
+  } else {
+
+    console.error(
+      '[Snoop] Socket.IO client library not found.'
+    );
+
+  }
+
+
+  // ============================================================
+  // STUDENT / TEST INFORMATION
+  // ============================================================
+
+  const studentEmail =
+    "<%= email %>";
+
+  const currentTestID =
+    "<%= test.id %>";
+
+
+  const referencePhotoUrl =
+    document.getElementById('reference-photo-url').value;
+
+
+  // ============================================================
+  // JOIN TEST ROOM
+  // ============================================================
+
+  if (socket) {
+
+    socket.emit(
+      'join_test_room',
+      currentTestID
+    );
+
+
+    socket.emit(
+      'student_joined',
+      {
+        testID:
+          currentTestID,
+
+        studentEmail:
+          studentEmail
+      }
+    );
+
+  }
+
+
+  // ============================================================
+  // HELPER: LOG EVENT
+  // ============================================================
+
+  function logEvent(
+    type,
+    startTime,
+    endTime
+  ) {
+
+    const duration =
+      (
+        endTime -
+        startTime
+      ) / 1000;
+
+
+    const eventData = {
+
+      type:
+        type,
+
+      startTime:
+        startTime.toISOString(),
+
+      endTime:
+        endTime.toISOString(),
+
+      durationSeconds:
+        duration
+
+    };
+
+
+    if (
+      type ===
+      'TAB_SWITCH'
+    ) {
+
+      tabSwitchLogs.push(
+        eventData
+      );
+
+    }
+
+
+    if (
+      type ===
+      'FULLSCREEN_EXIT'
+    ) {
+
+      fullscreenLogs.push(
+        eventData
+      );
+
+    }
+
+
+    updateHiddenInput();
+
+
+    if (socket) {
+
+      socket.emit(
+        'student_activity',
+        {
+          testID:
+            currentTestID,
+
+          studentEmail:
+            studentEmail,
+
+          activityType:
+            type,
+
+          timestamp:
+            new Date().toISOString(),
+
+          details:
+            eventData
+        }
+      );
+
+    }
+
+  }
+
+
+  // ============================================================
+  // CAPTURE AND UPLOAD FRAME
+  // ============================================================
+
+  async function captureAndUploadFrame(
+    useScreen = false
+  ) {
+
+    if (
+      !snoopMonitor ||
+      !monitoringEnabled
+    ) {
+
+      return null;
+
+    }
+
+
+    try {
+
+      let base64 =
+        null;
+
+
+      if (
+        useScreen &&
+        snoopMonitor.screenStream
+      ) {
+
+        base64 =
+          snoopMonitor.captureScreenFrame();
+
+      }
+
+
+      else if (
+        snoopMonitor.canvasElement &&
+        snoopMonitor.videoElement
+      ) {
+
+        const canvas =
+          snoopMonitor.canvasElement;
+
+
+        const video =
+          snoopMonitor.videoElement;
+
+
+        const ctx =
+          canvas.getContext(
+            '2d'
+          );
+
+
+        if (!ctx) {
+
+          return null;
+
+        }
+
+
+        ctx.drawImage(
+          video,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+
+
+        base64 =
+          canvas
+            .toDataURL(
+              'image/jpeg',
+              0.5
+            )
+            .split(',')[1];
+
+      }
+
+
+      if (!base64) {
+
+        return null;
+
+      }
+
+
+      const response =
+        await fetch(
+          '/student/uploadAnomalyImage',
+          {
+            method:
+              'POST',
+
+            headers: {
+              'Content-Type':
+                'application/json'
+            },
+
+            body:
+              JSON.stringify({
+                image:
+                  base64
+              })
+          }
+        );
+
+
+      if (!response.ok) {
+
+        return null;
+
+      }
+
+
+      const data =
+        await response.json();
+
+
+      return data.success
+        ? data.url
+        : null;
+
+
+    } catch (error) {
+
+    console.error(
+        '========================================'
+    );
+
+    console.error(
+        '[SNOOP MONITOR ERROR]'
+    );
+
+    console.error(
+        'Name:',
+        error?.name
+    );
+
+    console.error(
+        'Message:',
+        error?.message
+    );
+
+    console.error(
+        'Full error:',
+        error
+    );
+
+    console.error(
+        '========================================'
+    );
+
+    monitoringEnabled = false;
+
+    if (snoopMonitor) {
+
+        try {
+
+            snoopMonitor.cleanupResources();
+
+        } catch (cleanupError) {
+
+            console.error(
+                '[Snoop] Cleanup error:',
+                cleanupError
+            );
+
+        }
+
+    }
+
+    updateMonitoringStatus(
+        'Monitoring could not be started.',
+        'error'
+    );
+
+    Swal.fire({
+
+        icon: 'error',
+
+        title: 'Monitoring Error',
+
+        text:
+            `${error?.name || 'Error'}: ${
+                error?.message ||
+                'Unknown monitoring error'
+            }`,
+
+        confirmButtonColor:
+            '#ef4444'
+
+    });
+
+}
+
+  }
+
+
+  // ============================================================
+  // INSTANT VIOLATION
+  // ============================================================
+
+  async function emitInstantViolation(
+    type,
+    message
+  ) {
+
+    if (isSubmitting) {
+
+      return;
+
+    }
+
+
+    const logEntry = {
+
+      type:
+        type,
+
+      message:
+        message,
+
+      timestamp:
+        new Date().toISOString()
+
+    };
+
+
+    actionLogs.push(
+      logEntry
+    );
+
+
+    const imageUrl =
+      await captureAndUploadFrame(
+        true
+      );
+
+
+    monitoringAnomalies.push(
+      {
+        type:
+          type,
+
+        confidence:
+          1.0,
+
+        timestamp:
+          logEntry.timestamp,
+
+        imageUrl:
+          imageUrl || null,
+
+        source:
+          'screen'
+      }
+    );
+
+
+    updateHiddenInput();
+
+
+    if (socket) {
+
+      socket.emit(
+        'student_activity',
+        {
+          testID:
+            currentTestID,
+
+          studentEmail:
+            studentEmail,
+
+          activityType:
+            type,
+
+          timestamp:
+            new Date().toISOString(),
+
+          details:
+            {
+              message:
+                message
+            }
+        }
+      );
+
+    }
+
+  }
+
+
+  // ============================================================
+  // UPDATE HIDDEN INPUTS
+  // ============================================================
+
+  function updateHiddenInput() {
+
+    const tabInput =
+      document.getElementById(
+        'tabSwitchData'
+      );
+
+
+    const fullscreenInput =
+      document.getElementById(
+        'fullscreenData'
+      );
+
+
+    const actionInput =
+      document.getElementById(
+        'actionLogs'
+      );
+
+
+    const anomalyInput =
+      document.getElementById(
+        'anomalyData'
+      );
+
+
+    if (tabInput) {
+
+      tabInput.value =
+        JSON.stringify(
+          tabSwitchLogs
+        );
+
+    }
+
+
+    if (fullscreenInput) {
+
+      fullscreenInput.value =
+        JSON.stringify(
+          fullscreenLogs
+        );
+
+    }
+
+
+    if (actionInput) {
+
+      actionInput.value =
+        JSON.stringify(
+          actionLogs
+        );
+
+    }
+
+
+    if (anomalyInput) {
+
+      anomalyInput.value =
+        JSON.stringify(
+          monitoringAnomalies
+        );
+
+    }
+
+  }
+
+
+  // ============================================================
+  // AI MONITOR OVERLAY
+  // ============================================================
+
+  const monitoringOverlay =
+    document.createElement(
+      'div'
+    );
+
+
+  monitoringOverlay.id =
+    'monitoringOverlay';
+
+
+  monitoringOverlay.style.cssText =
+    `
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background:
+        linear-gradient(
+          135deg,
+          rgba(20,20,30,0.95),
+          rgba(40,40,60,0.95)
+        );
+      z-index: 2001;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    `;
+
+
+  monitoringOverlay.innerHTML =
+    `
+
+      <div
+        class="text-center glass-card p-5"
+        style="
+          max-width: 600px;
+          border:
+            1px solid
+            rgba(212,16,170,0.3);
+          background:
+            rgba(255,255,255,0.05);
+        "
+      >
+
+        <div class="mb-4">
+
+          <i
+            class="
+              fas
+              fa-eye
+              fa-4x
+              mb-3
+              animate-pulse-pink
+            "
+            style="
+              color:
+                var(--primary);
+            "
+          ></i>
+
+
+          <h2
+            class="font-weight-bold mb-1"
+          >
+            AI Proctoring System
+          </h2>
+
+
+          <p
+            class="
+              text-dim
+              small
+              text-uppercase
+              font-weight-bold
+            "
+            style="
+              letter-spacing: 2px;
+            "
+          >
+            Identity & Environment Verification
+          </p>
+
+        </div>
+
+
+        <p
+          class="
+            text-dim
+            mb-4
+          "
+        >
+          This exam utilizes
+          advanced AI monitoring
+          to maintain academic
+          integrity. Please grant
+          the necessary permissions
+          to proceed.
+        </p>
+
+
+        <div
+          class="row mb-4 text-left"
+        >
+
+          <div class="col-6 mb-3">
+
+            <div
+              class="
+                d-flex
+                align-items-center
+              "
+            >
+
+              <i
+                class="
+                  fas
+                  fa-camera
+                  mr-2
+                  text-primary
+                "
+              ></i>
+
+              <span
+                class="
+                  small
+                  font-weight-bold
+                "
+              >
+                Gaze Tracking
+              </span>
+
+            </div>
+
+          </div>
+
+
+          <div class="col-6 mb-3">
+
+            <div
+              class="
+                d-flex
+                align-items-center
+              "
+            >
+
+              <i
+                class="
+                  fas
+                  fa-microphone
+                  mr-2
+                  text-primary
+                "
+              ></i>
+
+              <span
+                class="
+                  small
+                  font-weight-bold
+                "
+              >
+                Audio Analysis
+              </span>
+
+            </div>
+
+          </div>
+
+
+          <div class="col-6">
+
+            <div
+              class="
+                d-flex
+                align-items-center
+              "
+            >
+
+              <i
+                class="
+                  fas
+                  fa-user-shield
+                  mr-2
+                  text-primary
+                "
+              ></i>
+
+              <span
+                class="
+                  small
+                  font-weight-bold
+                "
+              >
+                Face Detection
+              </span>
+
+            </div>
+
+          </div>
+
+
+          <div class="col-6">
+
+            <div
+              class="
+                d-flex
+                align-items-center
+              "
+            >
+
+              <i
+                class="
+                  fas
+                  fa-desktop
+                  mr-2
+                  text-primary
+                "
+              ></i>
+
+              <span
+                class="
+                  small
+                  font-weight-bold
+                "
+              >
+                Screen Capture
+              </span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <button
+          type="button"
+          class="
+            btn-snoop
+            w-100
+            py-3
+            mb-3
+            justify-content-center
+          "
+          onclick="startAIMonitoring()"
+        >
+
+          <i
+            class="
+              fas
+              fa-shield-alt
+              mr-2
+            "
+          ></i>
+
+          Confirm & Start Monitoring
+
+        </button>
+
+
+        <p
+          class="
+            text-dim
+            small
+            mb-0
+          "
+        >
+          Permissions will only be
+          active during the exam period.
+        </p>
+
+      </div>
+
+    `;
+
+
+  document.body.appendChild(
+    monitoringOverlay
+  );
+
+
+  // ============================================================
+  // FULLSCREEN OVERLAY
+  // ============================================================
+
+  const fullscreenOverlay =
+    document.createElement(
+      'div'
+    );
+
+
+  fullscreenOverlay.id =
+    'fullscreenOverlay';
+
+
+  fullscreenOverlay.style.cssText =
+    `
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    `;
+
+
+  fullscreenOverlay.innerHTML =
+    `
+
+      <div
+        class="
+          text-center
+          glass-card
+          p-5
+        "
+        style="
+          max-width: 500px;
+          border:
+            1px solid
+            rgba(212,16,170,0.3);
+          background:
+            rgba(0,0,0,0.8);
+        "
+      >
+
+        <i
+          class="
+            fas
+            fa-expand-arrows-alt
+            fa-4x
+            mb-4
+            animate-pulse-pink
+          "
+          style="
+            color:
+              var(--primary);
+          "
+        ></i>
+
+
+        <h2
+          class="
+            font-weight-bold
+            mb-3
+          "
+        >
+          Environment Locked Required
+        </h2>
+
+
+        <p
+          class="
+            text-dim
+            mb-4
+          "
+        >
+          To prevent unauthorized
+          external assistance,
+          this exam must be viewed
+          in full-screen mode.
+        </p>
+
+
+        <button
+          type="button"
+          class="
+            btn-snoop
+            w-100
+            py-3
+          "
+          onclick="enterFullscreen()"
+        >
+
+          <i
+            class="
+              fas
+              fa-expand
+              mr-2
+            "
+          ></i>
+
+          Initialize Secure View
+
+        </button>
+
+      </div>
+
+    `;
+
+
+  document.body.appendChild(
+    fullscreenOverlay
+  );
+
+
+  // ============================================================
+  // ENTER FULLSCREEN
+  // ============================================================
+
+  function enterFullscreen() {
+
+    const element =
+      document.documentElement;
+
+
+    if (
+      element.requestFullscreen
+    ) {
+
+      element
+        .requestFullscreen()
+        .then(function () {
+
+          fullscreenOverlay.style.display =
+            'none';
+
+
+          Swal.fire({
+
+            icon:
+              'success',
+
+            title:
+              'Environment Locked',
+
+            text:
+              'Proctoring is active. Good luck!',
+
+            timer:
+              1500,
+
+            showConfirmButton:
+              false,
+
+            toast:
+              true,
+
+            position:
+              'top-end'
+
+          });
+
+
+          if (
+            navigator.keyboard &&
+            navigator.keyboard.lock
+          ) {
+
+            navigator.keyboard
+              .lock([
+                'Escape'
+              ])
+              .catch(
+                console.error
+              );
+
+          }
+
+        })
+        .catch(function (error) {
+
+          console.error(
+            '[Snoop] Fullscreen request failed:',
+            error
+          );
+
+        });
+
+    }
+
+  }
+
+
+  // ============================================================
+  // INITIAL FULLSCREEN CHECK
+  // ============================================================
+
+  if (
+    !document.fullscreenElement &&
+    !document.webkitFullscreenElement &&
+    !document.mozFullScreenElement &&
+    !document.msFullscreenElement
+  ) {
+
+    fullscreenOverlay.style.display =
+      'flex';
+
+  } else {
+
+    fullscreenOverlay.style.display =
+      'none';
+
+  }
+
+
+  // ============================================================
+  // FULLSCREEN CHANGE
+  // ============================================================
+
+  const handleFullscreenChange =
+    function () {
+
+      const isFullscreen =
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement;
+
+
+      if (
+        !isFullscreen &&
+        !isSubmitting
+      ) {
+
+        fullscreenExitStartTime =
+          new Date();
+
+
+        emitInstantViolation(
+          'FULLSCREEN_EXIT_INSTANT',
+          'Exited fullscreen mode'
+        );
+
+
+        fullscreenOverlay.style.display =
+          'flex';
+
+
+        Swal.fire({
+
+          icon:
+            'warning',
+
+          title:
+            'Fullscreen Exited!',
+
+          text:
+            'You have left the examination environment. What would you like to do?',
+
+          showDenyButton:
+            true,
+
+          confirmButtonText:
+            'Return to Test',
+
+          denyButtonText:
+            'Submit & Finish',
+
+          confirmButtonColor:
+            'var(--primary)',
+
+          denyButtonColor:
+            '#ef4444',
+
+          allowOutsideClick:
+            false,
+
+          allowEscapeKey:
+            false
+
+        }).then(function (result) {
+
+          const fullscreenExitEndTime =
+            new Date();
+
+
+          if (
+            result.isConfirmed
+          ) {
+
+            logEvent(
+              'FULLSCREEN_EXIT',
+              fullscreenExitStartTime,
+              fullscreenExitEndTime
+            );
+
+
+            enterFullscreen();
+
+          }
+
+
+          else if (
+            result.isDenied
+          ) {
+
+            logEvent(
+              'FULLSCREEN_EXIT',
+              fullscreenExitStartTime,
+              fullscreenExitEndTime
+            );
+
+
+            isSubmitting =
+              true;
+
+
+            document
+              .getElementById(
+                'testFormID'
+              )
+              .submit();
+
+          }
+
+        });
+
+      }
+
+
+      else {
+
+        fullscreenOverlay.style.display =
+          'none';
+
+      }
+
+    };
+
+
+  document.addEventListener(
+    'fullscreenchange',
+    handleFullscreenChange
+  );
+
+  document.addEventListener(
+    'webkitfullscreenchange',
+    handleFullscreenChange
+  );
+
+  document.addEventListener(
+    'mozfullscreenchange',
+    handleFullscreenChange
+  );
+
+  document.addEventListener(
+    'MSFullscreenChange',
+    handleFullscreenChange
+  );
+
+
+  // ============================================================
+  // RIGHT CLICK BLOCK
+  // ============================================================
+
+  document.addEventListener(
+    'contextmenu',
+    function (event) {
+
+      event.preventDefault();
+
+
+      Swal.fire({
+
+        icon:
+          'error',
+
+        title:
+          'Action Blocked!',
+
+        text:
+          'Right-click is restricted during the exam.',
+
+        confirmButtonColor:
+          '#ef4444',
+
+        timer:
+          2000,
+
+        toast:
+          true,
+
+        position:
+          'top-end'
+
+      });
+
+    }
+  );
+
+
+  // ============================================================
+  // COPY / CUT / PASTE BLOCK
+  // ============================================================
+
+  document.oncut =
+    document.oncopy =
+    document.onpaste =
+      function (event) {
+
+        event.preventDefault();
+
+
+        Swal.fire({
+
+          icon:
+            'error',
+
+          title:
+            'Action Blocked!',
+
+          text:
+            'Clipboard operations are restricted.',
+
+          confirmButtonColor:
+            '#ef4444',
+
+          timer:
+            2000,
+
+          toast:
+            true,
+
+          position:
+            'top-end'
+
+        });
+
+
+        return false;
+
+      };
+
+
+  // ============================================================
+  // TAB SWITCH DETECTION
+  // ============================================================
+
+  document.addEventListener(
+    'visibilitychange',
+    function () {
+
+      if (
+        document.hidden &&
+        !isSubmitting
+      ) {
+
+        awayStartTime =
+          new Date();
+
+
+        emitInstantViolation(
+          'TAB_SWITCH_INSTANT',
+          'Switched tabs or minimized'
+        );
+
+
+        Swal.fire({
+
+          icon:
+            'warning',
+
+          title:
+            'Tab Switching Detected!',
+
+          text:
+            'Moving away from the test window is prohibited. This incident has been recorded.',
+
+          confirmButtonColor:
+            '#ef4444',
+
+          confirmButtonText:
+            'I Understand',
+
+          allowOutsideClick:
+            false,
+
+          allowEscapeKey:
+            false
+
+        });
+
+      }
+
+
+      else if (
+        !document.hidden &&
+        awayStartTime
+      ) {
+
+        const awayEndTime =
+          new Date();
+
+
+        logEvent(
+          'TAB_SWITCH',
+          awayStartTime,
+          awayEndTime
+        );
+
+
+        awayStartTime =
+          null;
+
+      }
+
+    }
+  );
+
+
+  // ============================================================
+  // WINDOW BLUR
+  // ============================================================
+
+  window.addEventListener(
+    'blur',
+    function () {
+
+      if (!isSubmitting) {
+
+        emitInstantViolation(
+          'WINDOW_BLUR',
+          'Lost window focus'
+        );
+
+
+        if (!awayStartTime) {
+
+          awayStartTime =
+            new Date();
+
+        }
+
+      }
+
+    }
+  );
+
+
+  // ============================================================
+  // WINDOW FOCUS
+  // ============================================================
+
+  window.addEventListener(
+    'focus',
+    function () {
+
+      if (
+        !isSubmitting &&
+        awayStartTime &&
+        !document.hidden
+      ) {
+
+        const awayEndTime =
+          new Date();
+
+
+        logEvent(
+          'TAB_SWITCH',
+          awayStartTime,
+          awayEndTime
+        );
+
+
+        awayStartTime =
+          null;
+
+      }
+
+    }
+  );
+
+
+  // ============================================================
+  // MOUSE LEAVE DETECTION
+  // ============================================================
+
+  document.addEventListener(
+    'mouseleave',
+    function (event) {
+
+      if (!isSubmitting) {
+
+        if (
+          event.clientY <= 0 ||
+          event.clientX <= 0 ||
+          event.clientX >=
+            window.innerWidth ||
+          event.clientY >=
+            window.innerHeight
+        ) {
+
+          emitInstantViolation(
+            'MOUSE_LEAVE',
+            'Cursor left the test window'
+          );
+
+        }
+
+      }
+
+    }
+  );
+
+
+  // ============================================================
+  // SAVE ORIGINAL SUBMIT
+  // ============================================================
+
+  const originalSubmit =
+    document
+      .getElementById(
+        'testFormID'
+      )
+      .submit;
+
+
+  // ============================================================
+  // FINAL SUBMISSION
+  // ============================================================
+
+  async function executeFinalSubmission() {
+
+    if (isSubmitting) {
+
+      return;
+
+    }
+
+
+    isSubmitting =
+      true;
+
+
+    if (socket) {
+
+      socket.emit(
+        'student_submitted',
+        {
+          testID:
+            currentTestID,
+
+          studentEmail:
+            studentEmail
+        }
+      );
+
+    }
+
+
+    if (
+      snoopMonitor &&
+      monitoringEnabled
+    ) {
+
+      Swal.fire({
+
+        title:
+          'Submitting Test...',
+
+        text:
+          'Processing secure AI submission packet. Please wait.',
+
+        allowOutsideClick:
+          false,
+
+        didOpen:
+          function () {
+
+            Swal.showLoading();
+
+          }
+
+      });
+
+
+      await collectMonitoringData();
+
+
+      setTimeout(
+        function () {
+
+          originalSubmit.apply(
+            document.getElementById(
+              'testFormID'
+            )
+          );
+
+        },
+        500
+      );
+
+    }
+
+
+    else {
+
+      originalSubmit.apply(
+        document.getElementById(
+          'testFormID'
+        )
+      );
+
+    }
+
+  }
+
+
+  // ============================================================
+  // SUBMIT BUTTON
+  // ============================================================
+
+  document
+    .getElementById(
+      'endTestId'
+    )
+    .onclick =
+      function (event) {
+
+        event.preventDefault();
+
+        executeFinalSubmission();
+
+      };
+
+
+  // ============================================================
+  // PROGRAMMATIC SUBMIT OVERRIDE
+  // ============================================================
+
+  document
+    .getElementById(
+      'testFormID'
+    )
+    .submit =
+      function () {
+
+        executeFinalSubmission();
+
+      };
+
+
+  // ============================================================
+  // FORM SUBMIT INTERCEPT
+  // ============================================================
+
+  document
+    .getElementById(
+      'testFormID'
+    )
+    .addEventListener(
+      'submit',
+      function (event) {
+
+        event.preventDefault();
+
+        executeFinalSubmission();
+
+      }
+    );
+
+
+  // ============================================================
+  // NAVIGATION LOCKDOWN
+  // ============================================================
+
+  window.onload =
+    function () {
+
+      history.pushState(
+        null,
+        null,
+        location.href
+      );
+
+
+      window.onpopstate =
+        function () {
+
+          history.pushState(
+            null,
+            null,
+            location.href
+          );
+
+
+          Swal.fire({
+
+            title:
+              'Leave Exam?',
+
+            text:
+              'Do you want to submit your test and leave?',
+
+            icon:
+              'question',
+
+            showCancelButton:
+              true,
+
+            confirmButtonText:
+              'Yes, Submit & Leave',
+
+            cancelButtonText:
+              'No, Stay',
+
+            confirmButtonColor:
+              '#ef4444',
+
+            cancelButtonColor:
+              'var(--primary)',
+
+            reverseButtons:
+              true
+
+          }).then(
+            function (result) {
+
+              if (
+                result.isConfirmed
+              ) {
+
+                isSubmitting =
+                  true;
+
+
+                document
+                  .getElementById(
+                    'testFormID'
+                  )
+                  .submit();
+
+              }
+
+            }
+          );
+
+        };
+
+
+      // ========================================================
+      // AUTO SUBMIT ON RELOAD / CLOSE
+      // ========================================================
+
+      window.onbeforeunload =
+        function () {
+
+          if (!isSubmitting) {
+
+            isSubmitting =
+              true;
+
+
+            const form =
+              document.getElementById(
+                'testFormID'
+              );
+
+
+            const formData =
+              new FormData(form);
+
+
+            const searchParams =
+              new URLSearchParams(
+                formData
+              );
+
+
+            fetch(
+              '/student/submitTest',
+              {
+                method:
+                  'POST',
+
+                body:
+                  searchParams,
+
+                keepalive:
+                  true
+
+              }
+            )
+            .catch(
+              function (error) {
+
+                console.error(
+                  '[Snoop] Auto-submit failed:',
+                  error
+                );
+
+              }
+            );
+
+
+            return null;
+
+          }
+
+        };
+
+    };
+
+
+  // ============================================================
+  // RESTRICTED KEYS
+  // ============================================================
+
+  const blockKeys =
+    function (event) {
+
+      const keyChar =
+        event.key
+          ? event.key.toLowerCase()
+          : '';
+
+
+      // F11 / F12
+
+      if (
+        event.key === 'F11' ||
+        event.keyCode === 122 ||
+        event.key === 'F12' ||
+        event.keyCode === 123
+      ) {
+
+        event.preventDefault();
+
+        event.stopPropagation();
+
+
+        if (
+          event.type ===
+          'keydown'
+        ) {
+
+          emitInstantViolation(
+            'PROHIBITED_KEY',
+            event.key
+          );
+
+
+          Swal.fire({
+
+            icon:
+              'error',
+
+            title:
+              'Function Keys Disabled',
+
+            text:
+              'F11 and F12 shortcuts are strictly prohibited.',
+
+            confirmButtonColor:
+              '#ef4444',
+
+            timer:
+              2000,
+
+            toast:
+              true,
+
+            position:
+              'top-end'
+
+          });
+
+        }
+
+
+        return false;
+
+      }
+
+
+      // Escape
+
+      if (
+        event.key === 'Escape' ||
+        event.keyCode === 27
+      ) {
+
+        event.preventDefault();
+
+        event.stopPropagation();
+
+
+        if (
+          event.type ===
+            'keydown' &&
+          document.fullscreenElement
+        ) {
+
+          emitInstantViolation(
+            'PROHIBITED_KEY',
+            'Escape'
+          );
+
+
+          Swal.fire({
+
+            icon:
+              'warning',
+
+            title:
+              'Escape Key Restricted',
+
+            text:
+              'Please use the Submit button to exit the test.',
+
+            confirmButtonColor:
+              'var(--primary)',
+
+            timer:
+              3000,
+
+            toast:
+              true,
+
+            position:
+              'top-end'
+
+          });
+
+        }
+
+
+        return false;
+
+      }
+
+
+      // ALT / WINDOWS
+
+      if (
+        event.altKey ||
+        event.metaKey ||
+        event.key === 'Meta' ||
+        event.key === 'OS'
+      ) {
+
+        event.preventDefault();
+
+        event.stopPropagation();
+
+
+        if (
+          event.type ===
+          'keydown'
+        ) {
+
+          const keyName =
+            event.altKey
+              ? 'Alt Key'
+              : 'Windows/System Key';
+
+
+          emitInstantViolation(
+            'PROHIBITED_KEY',
+            keyName
+          );
+
+
+          Swal.fire({
+
+            icon:
+              'error',
+
+            title:
+              'Action Blocked!',
+
+            text:
+              `${keyName} combinations are strictly prohibited.`,
+
+            confirmButtonColor:
+              '#ef4444',
+
+            timer:
+              2000,
+
+            toast:
+              true,
+
+            position:
+              'top-end'
+
+          });
+
+        }
+
+
+        return false;
+
+      }
+
+
+      // CTRL COMBINATIONS
+
+      if (
+        event.ctrlKey
+      ) {
+
+        event.preventDefault();
+
+        event.stopPropagation();
+
+
+        if (
+          event.type ===
+          'keydown'
+        ) {
+
+          emitInstantViolation(
+            'PROHIBITED_KEY',
+            'Ctrl Combination'
+          );
+
+
+          Swal.fire({
+
+            icon:
+              'error',
+
+            title:
+              'Action Blocked!',
+
+            text:
+              'Control key shortcuts are strictly prohibited.',
+
+            confirmButtonColor:
+              '#ef4444',
+
+            timer:
+              2000,
+
+            toast:
+              true,
+
+            position:
+              'top-end'
+
+          });
+
+        }
+
+
+        return false;
+
+      }
+
+    };
+
+
+  window.addEventListener(
+    'keydown',
+    blockKeys,
+    true
+  );
+
+  window.addEventListener(
+    'keyup',
+    blockKeys,
+    true
+  );
+
+  window.addEventListener(
+    'keypress',
+    blockKeys,
+    true
+  );
+
+
+  // ============================================================
+  // AI MONITOR INITIALIZATION
+  // ============================================================
+
+  snoopMonitor =
+    new SnoopMonitor(
+      currentTestID,
+      studentEmail,
+      {
+        apiBaseUrl:
+          '/api',
+
+        referencePhotoUrl:
+          referencePhotoUrl,
+
+        frameInterval:
+          2000,
+
+        frameQuality:
+          0.7,
+
+
+        onAnomalyDetected:
+          onMonitoringAnomaly,
+
+
+        onStatusChange:
+          function (
+            message,
+            state
+          ) {
+
+            updateMonitoringStatus(
+              message,
+              state
+            );
+
+          },
+
+
+        onError:
+          function (
+            error
+          ) {
+
+            handleMonitoringError(
+              error
+            );
+
+          }
+
+      }
+    );
+
+
+  // ============================================================
+  // START AI MONITORING
+  // ============================================================
+
+  async function startAIMonitoring() {
+
+    console.clear();
+
+    console.log("========================================");
+    console.log("[SNOOP] MONITORING START");
+    console.log("========================================");
+
+    try {
+
+        // STEP 0
+        console.log("[SNOOP] STEP 0: Checking monitor object");
+
+        if (!snoopMonitor) {
+
+            throw new Error(
+                "snoopMonitor is NULL. SnoopMonitor.js was not initialized."
+            );
+
+        }
+
+        console.log(
+            "[SNOOP] SnoopMonitor object:",
+            snoopMonitor
+        );
+
+
+        // STEP 1
+        console.log(
+            "[SNOOP] STEP 1: Checking screen permission method"
+        );
+
+        if (
+            typeof snoopMonitor.requestScreenPermission !==
+            "function"
+        ) {
+
+            throw new Error(
+                "requestScreenPermission() does not exist in SnoopMonitor.js"
+            );
+
+        }
+
+
+        console.log(
+            "[SNOOP] STEP 1 OK"
+        );
+
+
+        // STEP 2
+        console.log(
+            "[SNOOP] STEP 2: Requesting screen sharing..."
+        );
+
+        updateMonitoringStatus(
+            "Requesting screen sharing...",
+            "processing"
+        );
+
+
+        await snoopMonitor.requestScreenPermission();
+
+
+        console.log(
+            "[SNOOP] STEP 2 OK - SCREEN SHARING GRANTED"
+        );
+
+
+        // STEP 3
+        console.log(
+            "[SNOOP] STEP 3: Checking camera permission method"
+        );
+
+        if (
+            typeof snoopMonitor.requestPermissions !==
+            "function"
+        ) {
+
+            throw new Error(
+                "requestPermissions() does not exist in SnoopMonitor.js"
+            );
+
+        }
+
+
+        // STEP 4
+        console.log(
+            "[SNOOP] STEP 4: Requesting camera + microphone..."
+        );
+
+        updateMonitoringStatus(
+            "Requesting camera and microphone...",
+            "processing"
+        );
+
+
+        await snoopMonitor.requestPermissions();
+
+
+        console.log(
+            "[SNOOP] STEP 4 OK - CAMERA/MIC GRANTED"
+        );
+
+
+        // STEP 5
+        console.log(
+            "[SNOOP] STEP 5: Starting backend session..."
+        );
+
+        if (
+            typeof snoopMonitor.startMonitoringSession !==
+            "function"
+        ) {
+
+            throw new Error(
+                "startMonitoringSession() does not exist in SnoopMonitor.js"
+            );
+
+        }
+
+
+        updateMonitoringStatus(
+            "Starting monitoring session...",
+            "processing"
+        );
+
+
+        await snoopMonitor.startMonitoringSession();
+
+
+        console.log(
+            "[SNOOP] STEP 5 OK - BACKEND SESSION STARTED"
+        );
+
+
+        // STEP 6
+        console.log(
+            "[SNOOP] STEP 6: Starting AI monitoring..."
+        );
+
+        if (
+            typeof snoopMonitor.startMonitoring !==
+            "function"
+        ) {
+
+            throw new Error(
+                "startMonitoring() does not exist in SnoopMonitor.js"
+            );
+
+        }
+
+
+        const started =
+            snoopMonitor.startMonitoring();
+
+
+        console.log(
+            "[SNOOP] startMonitoring() returned:",
+            started
+        );
+
+
+        if (!started) {
+
+            throw new Error(
+                "SnoopMonitor.startMonitoring() returned false."
+            );
+
+        }
+
+
+        monitoringEnabled =
+            true;
+
+
+        updateMonitoringStatus(
+            "MONITORING ACTIVE",
+            "active"
+        );
+
+
+        if (monitoringOverlay) {
+
+            monitoringOverlay.style.display =
+                "none";
+
+        }
+
+
+        console.log(
+            "========================================"
+        );
+
+        console.log(
+            "[SNOOP] MONITORING STARTED SUCCESSFULLY"
+        );
+
+        console.log(
+            "========================================"
+        );
+
+
+        Swal.fire({
+
+            icon:
+                "success",
+
+            title:
+                "Monitoring Active",
+
+            text:
+                "AI proctoring and screen capture activated.",
+
+            timer:
+                1800,
+
+            showConfirmButton:
+                false,
+
+            toast:
+                true,
+
+            position:
+                "top-end"
+
+        });
+
+
+    } catch (error) {
+
+        console.error(
+            "========================================"
+        );
+
+        console.error(
+            "[SNOOP] MONITORING FAILED"
+        );
+
+        console.error(
+            "Error name:",
+            error?.name
+        );
+
+        console.error(
+            "Error message:",
+            error?.message
+        );
+
+        console.error(
+            "Full error:",
+            error
+        );
+
+        console.error(
+            "========================================"
+        );
+
+
+        monitoringEnabled =
+            false;
+
+
+        if (snoopMonitor) {
+
+            try {
+
+                snoopMonitor.cleanupResources();
+
+            } catch (cleanupError) {
+
+                console.error(
+                    "[SNOOP] Cleanup failed:",
+                    cleanupError
+                );
+
+            }
+
+        }
+
+
+        updateMonitoringStatus(
+            "Monitoring could not be started.",
+            "error"
+        );
+
+
+        Swal.fire({
+
+            icon:
+                "error",
+
+            title:
+                "Monitoring Startup Failed",
+
+            html:
+                `
+                <div style="text-align:left">
+                    <b>Error:</b>
+                    ${error?.name || "Unknown"}
+                    <br><br>
+                    <b>Message:</b>
+                    ${error?.message || "Unknown error"}
+                </div>
+                `,
+
+            confirmButtonColor:
+                "#ef4444"
+
+        });
+
+    }
+
+}
+
+
+  // ============================================================
+  // SKIP MONITORING
+  // ============================================================
+
+  function skipAIMonitoring() {
+
+    if (
+      monitoringOverlay
+    ) {
+
+      monitoringOverlay.style.display =
+        'none';
+
+    }
+
+
+    monitoringEnabled =
+      false;
+
+
+    Swal.fire({
+
+      icon:
+        'warning',
+
+      title:
+        'Monitoring Skipped',
+
+      text:
+        'You chose to proceed without AI monitoring. Your exam integrity score may be affected.',
+
+      confirmButtonColor:
+        '#ef4444',
+
+      timer:
+        2500,
+
+      showConfirmButton:
+        false,
+
+      toast:
+        true,
+
+      position:
+        'top-end'
+
+    });
+
+  }
+
+
+  // ============================================================
+  // UPLOAD ANOMALY IMAGE
+  // ============================================================
+
+  async function uploadBase64Frame(
+    base64
+  ) {
+
+    if (!base64) {
+
+      return null;
+
+    }
+
+
+    try {
+
+      const response =
+        await fetch(
+          '/student/uploadAnomalyImage',
+          {
+            method:
+              'POST',
+
+            headers: {
+              'Content-Type':
+                'application/json'
+            },
+
+            body:
+              JSON.stringify({
+                image:
+                  base64
+              })
+          }
+        );
+
+
+      if (!response.ok) {
+
+        return null;
+
+      }
+
+
+      const data =
+        await response.json();
+
+
+      return data.success
+        ? data.url
+        : null;
+
+
+    } catch (error) {
+
+      console.error(
+        '[Monitoring] Image upload error:',
+        error
+      );
+
+
+      return null;
+
+    }
+
+  }
+
+
+  // ============================================================
+  // AI ANOMALY HANDLER
+  // ============================================================
+
+  async function onMonitoringAnomaly(
+    anomaly
+  ) {
+
+    if (!anomaly) {
+
+      return;
+
+    }
+
+
+    let imageUrl =
+      null;
+
+
+    try {
+
+      if (
+        anomaly.annotatedFrameBase64
+      ) {
+
+        imageUrl =
+          await uploadBase64Frame(
+            anomaly.annotatedFrameBase64
+          );
+
+
+        delete anomaly.annotatedFrameBase64;
+
+      }
+
+
+      else {
+
+        imageUrl =
+          await captureAndUploadFrame(
+            false
+          );
+
+      }
+
+
+    } catch (error) {
+
+      console.error(
+        '[Monitoring] Anomaly image error:',
+        error
+      );
+
+    }
+
+
+    if (imageUrl) {
+
+      anomaly.imageUrl =
+        imageUrl;
+
+
+      anomaly.source =
+        anomaly.source ||
+        'camera';
+
+    }
+
+
+    monitoringAnomalies.push(
+      anomaly
+    );
+
+
+    console.log(
+      '[ANOMALY DETECTED]',
+      anomaly
+    );
+
+
+    updateHiddenInput();
+
+
+    // Teacher real-time notification.
+
+    if (socket) {
+
+      socket.emit(
+        'student_activity',
+        {
+          testID:
+            currentTestID,
+
+          studentEmail:
+            studentEmail,
+
+          activityType:
+            anomaly.type,
+
+          timestamp:
+            new Date().toISOString(),
+
+          details:
+            anomaly
+
+        }
+      );
+
+    }
+
+
+    const formattedType =
+      String(
+        anomaly.type ||
+        'Suspicious Activity'
+      )
+      .replace(
+        /_/g,
+        ' '
+      )
+      .replace(
+        /\b\w/g,
+        function (letter) {
+          return letter.toUpperCase();
+        }
+      );
+
+
+    Swal.fire({
+
+      icon:
+        'warning',
+
+      title:
+        'Suspicious Activity Detected!',
+
+      text:
+        `${formattedType} detected. This incident has been recorded.`,
+
+      timer:
+        3000,
+
+      showConfirmButton:
+        false,
+
+      allowOutsideClick:
+        false,
+
+      backdrop:
+        'rgba(0,0,123,0.4)'
+
+    });
+
+  }
+
+
+  // ============================================================
+  // MONITORING STATUS
+  // ============================================================
+
+  function updateMonitoringStatus(
+    message,
+    state = 'info'
+  ) {
+
+    console.log(
+      `[Monitoring Status] ${message} (${state})`
+    );
+
+
+    let statusDiv =
+      document.getElementById(
+        'ai-monitor-status'
+      );
+
+
+    if (!statusDiv) {
+
+      statusDiv =
+        document.createElement(
+          'div'
+        );
+
+
+      statusDiv.id =
+        'ai-monitor-status';
+
+
+      document.body.appendChild(
+        statusDiv
+      );
+
+    }
+
+
+    statusDiv.textContent =
+      message;
+
+
+    statusDiv.className =
+      `ai-monitor-status status-${state}`;
+
+  }
+
+
+  // ============================================================
+  // MONITORING ERROR
+  // ============================================================
+
+  function handleMonitoringError(
+    error
+  ) {
+
+    console.error(
+      '[Monitoring Error]',
+      error
+    );
+
+
+    const message =
+      error &&
+      error.message
+        ? error.message
+        : 'Unknown monitoring error.';
+
+
+    Swal.fire({
+
+      icon:
+        'error',
+
+      title:
+        'Monitoring Error',
+
+      text:
+        'There was an issue with AI monitoring: ' +
+        message,
+
+      confirmButtonColor:
+        '#ef4444'
+
+    });
+
+  }
+
+
+  // ============================================================
+  // FINAL MONITORING DATA
+  // ============================================================
+
+  async function collectMonitoringData() {
+
+    if (
+      !snoopMonitor ||
+      !monitoringEnabled
+    ) {
+
+      console.log(
+        '[Monitoring] Monitoring not active.'
+      );
+
+
+      return {
+        cheatScore:
+          0,
+
+        stats:
+          {}
+      };
+
+    }
+
+
+    try {
+
+      updateMonitoringStatus(
+        'Finalizing monitoring data...',
+        'processing'
+      );
+
+
+      // SEND BROWSER BEHAVIOR BEFORE STOPPING.
+
+      const behavioralData = {
+
+        tab_switches:
+          Array.isArray(
+            tabSwitchLogs
+          )
+            ? tabSwitchLogs
+            : [],
+
+        fullscreen_exits:
+          Array.isArray(
+            fullscreenLogs
+          )
+            ? fullscreenLogs
+            : [],
+
+        action_logs:
+          Array.isArray(
+            actionLogs
+          )
+            ? actionLogs
+            : []
+
+      };
+
+
+      await snoopMonitor
+        .updateBehavior(
+          behavioralData
+        );
+
+
+      // END BACKEND SESSION.
+
+      const result =
+        await snoopMonitor
+          .stopMonitoring();
+
+
+      // FINAL STATS.
+
+      const stats =
+        snoopMonitor
+          .getStats();
+
+
+      const cheatScore =
+        snoopMonitor
+          .getCheatScore();
+
+
+      // HIDDEN INPUTS.
+
+      const cheatScoreInput =
+        document.getElementById(
+          'cheatScore'
+        );
+
+
+      const anomalyInput =
+        document.getElementById(
+          'anomalyData'
+        );
+
+
+      const statsInput =
+        document.getElementById(
+          'monitoringStats'
+        );
+
+
+      if (cheatScoreInput) {
+
+        cheatScoreInput.value =
+          String(
+            cheatScore || 0
+          );
+
+      }
+
+
+      if (anomalyInput) {
+
+        anomalyInput.value =
+          JSON.stringify(
+            monitoringAnomalies
+          );
+
+      }
+
+
+      if (statsInput) {
+
+        statsInput.value =
+          JSON.stringify(
+            stats
+          );
+
+      }
+
+
+      updateHiddenInput();
+
+
+      console.log(
+        '[FINAL MONITORING RESULT]',
+        {
+          cheatScore:
+            cheatScore,
+
+          anomalies:
+            monitoringAnomalies.length,
+
+          tabSwitches:
+            tabSwitchLogs.length,
+
+          fullscreenExits:
+            fullscreenLogs.length,
+
+          actionLogs:
+            actionLogs.length,
+
+          stats:
+            stats,
+
+          backendResult:
+            result
+
+        }
+      );
+
+
+      monitoringEnabled =
+        false;
+
+
+      snoopMonitor
+        .cleanupResources();
+
+
+      return {
+
+        cheatScore:
+          cheatScore || 0,
+
+        stats:
+          stats,
+
+        result:
+          result
+
+      };
+
+
+    } catch (error) {
+
+      console.error(
+        '[Monitoring] Error collecting monitoring data:',
+        error
+      );
+
+
+      return {
+
+        cheatScore:
+          0,
+
+        stats:
+          {}
+
+      };
+
+    }
+
+  }
+
+
+  // ============================================================
+  // PAGE LOAD
+  // ============================================================
+
+  window.addEventListener(
+    'load',
+    function () {
+
+      if (
+        document.fullscreenElement ||
+        document.webkitFullscreenElement
+      ) {
+
+        if (
+          monitoringOverlay &&
+          monitoringOverlay.style.display !==
+            'none'
+        ) {
+
+          monitoringOverlay.style.display =
+            'flex';
+
+        }
+
+      }
+
+    }
+  );
+
+</script>

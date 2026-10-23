@@ -1,0 +1,37 @@
+{
+  "name": "finalhack",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index",
+    "dev": "nodemon index"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.13.5",
+    "bcrypt": "^5.1.1",
+    "canvas": "^3.2.1",
+    "cloudinary": "^1.41.3",
+    "dotenv": "^17.2.4",
+    "ejs": "^3.1.5",
+    "express": "^4.17.1",
+    "express-ejs-layouts": "^2.5.0",
+    "express-session": "^1.19.0",
+    "multer": "^2.0.2",
+    "multer-storage-cloudinary": "^4.0.0",
+    "nodemailer": "^8.0.1",
+    "request": "^2.88.2",
+    "socket.io": "^4.8.3",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.6"
+  },
+  "allowScripts": {
+    "bcrypt@5.1.1": true,
+    "canvas@3.2.1": true,
+    "core-js@3.48.0": true
+  }
+}
